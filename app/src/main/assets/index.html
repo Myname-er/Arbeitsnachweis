@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arbeitsnachweis</title>
+<style>
+:root{--bg:#f0f0f0;--fg:#111;--card:#fff;--ac:#1a56db;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1c1e;--fg:#eee;--card:#2a2a2d;--ac:#7aa7ff}}
+:root[data-theme="dark"]{--bg:#1c1c1e;--fg:#eee;--card:#2a2a2d;--ac:#7aa7ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+.bar{display:flex;gap:8px;padding:10px;flex-wrap:wrap}
+button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff}
+button.s{background:var(--card);color:var(--fg);border:1px solid #8886}
+#days{display:none;margin:0 10px 10px;padding:10px;background:var(--card);border-radius:10px}
+#days h3{margin:0 0 8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:5px 9px;border-radius:14px;background:#8882}
+.chip b{font-variant-numeric:tabular-nums}
+#wrap{overflow-x:auto;padding:0 6px 24px}
+#sheet{width:640px;margin:0 auto;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;border:1px solid #000;padding-bottom:6px}
+#sheet input{font:inherit;color:inherit;border:0;background:transparent;width:100%;box-sizing:border-box;padding:2px 3px;height:26px;border-radius:0;outline:0}
+#sheet input:focus{background:#fff6c8}
+h1{font-size:24px;text-align:center;margin:8px 0 14px}
+.hd{display:flex;align-items:center;gap:6px;font-size:18px;padding:0 8px 8px 24px}.hd b{white-space:nowrap}
+.hd input{font-size:18px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:17px}
+th{background:#e7e6e6;font-size:21px;border:1px solid #000;border-bottom:2px solid #000;padding:2px;font-weight:700}
+td{padding:0;height:26px;border-left:1px solid #000;border-right:1px solid #000;overflow:hidden;white-space:nowrap}
+tr.g td{border:1px solid #000}
+td.n{padding-left:3px;text-align:right;padding-right:3px}
+td.c input{text-align:center}
+.t td{border:0;height:26px}
+.t .l{text-align:right;font-size:17px;border:0}.t .v{border:1px solid #000;text-align:center;font-size:17px}
+.t1 .l{border:3px solid #000;border-right:0}.t1 .v{border-width:1px;border-top:3px solid #000;border-bottom:3px solid #000}
+@media print{
+@page{size:A4;margin:10mm}
+:root{padding:0}body{background:#fff}
+.bar,#days{display:none!important}
+#wrap{padding:0;overflow:visible}
+#sheet{zoom:1!important;width:100%;margin:0}
+#sheet input:focus{background:transparent}
+tr{break-inside:avoid}
+}
+</style></head><body>
+<div class="bar">
+<button id="pdf">📄 Als PDF speichern</button>
+<button id="tg" class="s">Stunden pro Tag</button>
+<button id="clr" class="s">Neuer Monat</button>
+</div>
+<div id="days"><h3>Bisherige Stunden pro Tag <small>(nur Ansicht, wird nicht gedruckt)</small></h3><div class="chips" id="chips"></div></div>
+<div id="wrap"><div id="sheet">
+<h1>Arbeitsnachweis</h1>
+<div class="hd"><b>Name:</b><input id="name" style="flex:1"><b>für Monat:</b><input id="mon" style="width:90px;text-align:right;font-weight:700"></div>
+<table><colgroup><col style="width:5.5%"><col style="width:11%"><col style="width:50%"><col style="width:14%"><col style="width:19.5%"></colgroup>
+<thead><tr><th>Nr.</th><th>Datum</th><th>Baustelle</th><th>Zeit</th><th>Überstunden</th></tr></thead>
+<tbody id="tb"></tbody></table>
+<table class="t"><colgroup><col style="width:5.5%"><col style="width:11%"><col style="width:50%"><col style="width:14%"><col style="width:19.5%"></colgroup>
+<tr class="t1"><td></td><td></td><td class="l"><b>Gesamtstunden:</b></td><td class="v" id="sum"></td><td></td></tr>
+<tr><td></td><td></td><td class="l"><b>Gesamtüberstunden:</b></td><td class="v" id="sumu"></td><td></td></tr>
+<tr><td></td><td></td><td class="l"><b>Urlaubstage gesamt:</b></td><td class="v"><input id="ug" inputmode="decimal" style="text-align:center"></td><td></td></tr>
+<tr><td></td><td></td><td class="l">Urlaubstage genommen</td><td class="v"><input id="ugn" inputmode="decimal" style="text-align:center"></td><td></td></tr>
+<tr><td></td><td></td><td class="l">Urlaubstage Rest:</td><td class="v" id="rest"></td><td></td></tr>
+</table></div></div>
+<script>
+var DEF={"name": "", "mon": "", "ug": "", "ugn": "", "rows": [{"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}, {"d": "", "b": "", "e": "", "u": ""}]};
+var K="arbeitsnachweis-v2",S;
+function num(s){var x=parseFloat(String(s).replace(",","."));return isNaN(x)?0:x}
+function fmt(n){return n.toFixed(2).replace(".",",")}
+function fm2(s){var t=String(s).trim();return t===""?"":(isNaN(parseFloat(t.replace(",",".")))?t:fmt(num(t)))}
+function save(){try{if(window.Android)Android.save(JSON.stringify(S));else localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+try{S=JSON.parse(window.Android?Android.load():localStorage.getItem(K))}catch(e){}
+if(!S||!S.rows)S=JSON.parse(JSON.stringify(DEF));
+var $=function(i){return document.getElementById(i)},tb=$("tb"),nrs=[];
+S.rows.forEach(function(r,i){
+ var tr=document.createElement("tr");tr.className="g";
+ tr.innerHTML='<td class="n"></td><td><input></td><td><input></td><td class="c"><input inputmode="decimal"></td><td class="c"><input inputmode="decimal"></td>';
+ var ins=tr.querySelectorAll("input"),k=["d","b","e","u"];
+ nrs.push(tr.firstChild);
+ k.forEach(function(f,j){var el=ins[j];el.value=r[f];
+  el.oninput=function(){r[f]=el.value;save();calc()};
+  el.onblur=function(){
+   if(f=="e"||f=="u")el.value=fm2(el.value);
+   if(f=="d"){var m=el.value.match(/^\s*(\d{1,2})[.\-\/ ,]+(\d{1,2})/);if(m)el.value=("0"+m[1]).slice(-2)+"."+("0"+m[2]).slice(-2)+"."}
+   r[f]=el.value;save();calc()}});
+ tb.appendChild(tr)});
+function bind(id,f){var el=$(id);el.value=S[f];el.oninput=function(){S[f]=el.value;save();calc()}}
+bind("name","name");bind("mon","mon");bind("ug","ug");bind("ugn","ugn");
+function calc(){
+ var n=0,s=0,u=0,days={},ord=[];
+ S.rows.forEach(function(r,i){var e=num(r.e);
+  if(e){n++;nrs[i].textContent=n}else nrs[i].textContent="";
+  s+=e;u+=num(r.u);var d=r.d.trim();
+  if(d){if(!(d in days)){days[d]=0;ord.push(d)}days[d]+=e}});
+ $("sum").textContent=fmt(s);$("sumu").textContent=fmt(u);
+ var rest=num(S.ug)-num(S.ugn);$("rest").textContent=String(rest).replace(".",",");
+ var h="";ord.forEach(function(d){h+='<span class="chip">'+d+' <b>'+fmt(days[d])+' h</b></span>'});
+ $("chips").innerHTML=h||"Noch keine Einträge.";
+}
+$("pdf").onclick=function(){if(window.Android)Android.print();else window.print()};
+$("tg").onclick=function(){var d=$("days");d.style.display=d.style.display=="block"?"none":"block"};
+var ct;$("clr").onclick=function(){
+ var b=this;if(!ct){b.textContent="Wirklich leeren?";ct=setTimeout(function(){ct=0;b.textContent="Neuer Monat"},3000);return}
+ clearTimeout(ct);ct=0;b.textContent="Neuer Monat";
+ S.rows.forEach(function(r,i){r.d=r.b=r.e=r.u="";var x=tb.children[i].querySelectorAll("input");for(var j=0;j<4;j++)x[j].value=""});
+ save();calc()};
+function fit(){$("sheet").style.zoom=Math.min(1.4,(innerWidth-12)/640)}
+addEventListener("resize",fit);fit();calc();
+</script></body></html>
